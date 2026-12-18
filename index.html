@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kaEog0AsPo4/9apXRMvp5eF3zpfBg9ltlJNNm2KUPio='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23009c3b%27/%3E%3Cpath d=%27M12 44 L52 20 L52 44 Z%27 fill=%27%23ffdf00%27/%3E%3Ccircle cx=%2720%27 cy=%2748%27 r=%276%27 fill=%27%23002776%27/%3E%3Ccircle cx=%2746%27 cy=%2748%27 r=%276%27 fill=%27%23002776%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ケツ上げトラック製造機</title>
+<meta name="claude:search" content="猫のおしりを連打してケツを上げていき、最後にブラジルのケツ上げトラック（Caminhão Arqueado）に変形させる3Dの連打ゲーム。毛並みのある茶トラ白猫が畳の部屋で足を伸ばし、肉球がタイヤに、背中が荷台になり、空の広がるブラジルの国道でトラックになる。指でぐるっと回して好きな角度から見られる。クソゲー、バカゲー、タップ連打ゲーム、3D猫。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#009c3b,#00572b);--ink:#0b1f4a;--paper:#fffbea;--yellow:#ffdf00;--blue:#002776;--leaf:#007a2f;--disp:"Dela Gothic One","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;--body:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100%;background:var(--bg);color:#fff;font:16px/1.55 var(--body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:700 16px/1.2 var(--body);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;min-height:48px;padding:10px 16px;box-shadow:0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.primary{background:var(--yellow)}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+.top div{max-width:620px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font:400 clamp(21px,5.6vw,28px)/1.05 var(--disp);color:var(--yellow);margin:0}
+.top h1 span{display:block;font:700 13px/1.3 var(--body);color:#d4e2ff;margin-top:5px}
+#mute{min-width:72px;font-size:14px;min-height:44px;padding:6px 10px}
+</style>
+<header class="top">
+  <div>
+    <h1>ケツ上げトラック製造機<span>猫のおしり → Caminhão Arqueado（3D）</span></h1>
+    <button id="mute" type="button" aria-pressed="false">音 ON</button>
+  </div>
+</header>
+
+<style>
+.game{max-width:620px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.hud{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:10px 12px;box-shadow:0 4px 0 var(--ink)}
+.meter{display:flex;align-items:center;gap:10px;font:400 15px/1 var(--disp)}
+.bar{flex:1;height:20px;border:3px solid var(--ink);border-radius:999px;overflow:hidden;background:#e9e2c8}
+#fill{height:100%;width:0;background:#8a9a5b}
+#pct{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
+.stats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:8px;font-size:13px;font-weight:700}
+.stats b{font:400 18px/1 var(--disp);font-variant-numeric:tabular-nums;margin-left:4px}
+.stage{position:relative;margin-top:12px;border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 6px 0 var(--ink);background:#2b2219;aspect-ratio:10/9}
+#gl{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f6efe0;font:400 18px/1.3 var(--disp);text-align:center;padding:20px;background:#2b2219}
+#loading small{font:600 13px/1.5 var(--body);color:#d8ccb4}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;left:0;top:0;font:400 20px/1 var(--disp);color:#2b2418;-webkit-text-stroke:5px #fff;paint-order:stroke fill;white-space:nowrap;will-change:transform,opacity}
+#viewBtn{position:absolute;right:10px;bottom:10px;min-height:44px;font-size:13px;padding:6px 10px;box-shadow:0 3px 0 var(--ink)}
+#msg{font:400 clamp(20px,5.6vw,26px)/1.25 var(--disp);text-align:center;margin:18px 0 4px;min-height:2.6em;display:flex;align-items:center;justify-content:center;color:#fff}
+#msg.bad{color:var(--yellow)}
+#msg.big{font-size:clamp(26px,7vw,34px);color:var(--yellow)}
+#msg.go{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+#hint{text-align:center;font-size:14px;margin:0;color:#e6ffe9}
+</style>
+<main class="game">
+  <section class="hud" aria-label="ステータス">
+    <div class="meter"><span>ブラジル度</span><div class="bar"><div id="fill"></div></div><span id="pct">0%</span></div>
+    <div class="stats">
+      <span>ケツ角度<b id="angle">0°</b></span>
+      <span>トントン<b id="taps">0</b></span>
+      <span>タイム<b id="time">0.0</b>秒</span>
+    </div>
+  </section>
+
+  <div class="stage" id="stage">
+    <canvas id="gl" aria-label="3Dの猫。おしりを叩くとケツが上がり、最後にトラックになる。ドラッグで回転できる"></canvas>
+    <div id="pops"></div>
+    <div id="flash"></div>
+    <button id="viewBtn" type="button">視点リセット</button>
+    <div id="loading">3Dの猫を準備中…<small>毛並みとトラックを組み立てています</small></div>
+  </div>
+
+  <p id="msg">猫のおしりをトントンしよう</p>
+  <p id="hint">おしり（左側）を叩く。手を止めると下がる。ドラッグで回転、2本指でズーム。</p>
+
+  <style>
+  .result{margin-top:14px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:18px;padding:16px;box-shadow:0 5px 0 var(--ink)}
+  .result h2{font:400 24px/1.1 var(--disp);margin:0;color:var(--leaf)}
+  .result .sub{margin:4px 0 12px;font-size:13px}
+  .result dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+  .result dl div{background:#fff3b0;border-radius:12px;padding:8px 12px}
+  .result dt{font-size:13px}
+  .result dd{margin:0;font:400 22px/1.2 var(--disp);font-variant-numeric:tabular-nums}
+  .rank{margin:14px 0 2px;font-size:14px;font-weight:700}
+  .rank b{display:block;font:400 20px/1.3 var(--disp);color:var(--leaf)}
+  #rBest{margin:0 0 14px;font-size:13px;min-height:1.2em}
+  .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .btns .primary{grid-column:1/-1;font-size:18px}
+  </style>
+  <section id="result" class="result hidden" aria-live="polite">
+    <h2>完成！ケツ上げトラック</h2>
+    <p class="sub">Caminhão Arqueado：ブラジルで人気の、荷台の後ろを高く上げた改造トラック</p>
+    <dl>
+      <div><dt>タイム</dt><dd id="rTime">0秒</dd></div>
+      <div><dt>トントン</dt><dd id="rTaps">0回</dd></div>
+      <div><dt>頭を叩いた</dt><dd id="rHead">0回</dd></div>
+      <div><dt>猫キック</dt><dd id="rKick">0回</dd></div>
+    </dl>
+    <p class="rank">称号<b id="rRank">—</b></p>
+    <p id="rBest"></p>
+    <div class="btns">
+      <button id="hornBtn" type="button">クラクション</button>
+      <button id="driveBtn" type="button">走らせる</button>
+      <button id="retryBtn" type="button" class="primary">もう一回</button>
+    </div>
+  </section>
+</main>
+
+<style>
+.overlay{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,39,118,.6);overflow:auto}
+.card{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:22px 20px 20px;width:100%;max-width:400px;text-align:center;margin:auto}
+.card .kick{display:inline-block;background:#009c3b;color:#fff;font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px;margin:0}
+.card h2{font:400 clamp(32px,9vw,42px)/1.08 var(--disp);margin:14px 0 14px}
+.card ul{text-align:left;margin:0 0 18px;padding-left:1.3em;font-size:15px;line-height:1.6}
+.card #startBtn{width:100%;font:400 22px/1 var(--disp);min-height:60px}
+.card small{display:block;margin-top:12px;font-size:13px;opacity:.8}
+</style>
+<div id="title" class="overlay">
+  <div class="card">
+    <p class="kick">猫のおしり → ブラジル</p>
+    <h2>ケツ上げ<br>トラック製造機</h2>
+    <ul>
+      <li>猫のおしりをトントンすると、ケツが上がる</li>
+      <li>手を止めると、だんだん下がる</li>
+      <li>頭を叩くと怒る。連打しすぎると蹴られる</li>
+      <li>ドラッグで回して、好きな角度から見られる</li>
+    </ul>
+    <button id="startBtn" type="button" class="primary">トントン開始</button>
+    <small>音が出ます（マナーモード中は鳴りません）</small>
+  </div>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
