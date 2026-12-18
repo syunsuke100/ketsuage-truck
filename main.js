@@ -499,7 +499,7 @@ const EYE = [new V3(0.108, 0.062, 0.145), new V3(0.108, 0.062, -0.145)];
   head.tube.setMask((u, v, i, j) => {
     const k = (i * (head.tube.segs + 1) + j) * 3; q.set(pa[k], pa[k + 1], pa[k + 2]);
     const d = Math.min(q.distanceTo(EYE[0]), q.distanceTo(EYE[1]));
-    return smooth(0.055, 0.1, d) * (1 - smooth(0.9, 0.98, u) * 0.8);
+    return smooth(0.05, 0.075, d) * (1 - smooth(0.9, 0.98, u) * 0.8);
   });
 }
 const irisTex = canvasTex(256, 128, (g, w, h) => {
@@ -511,11 +511,13 @@ const irisTex = canvasTex(256, 128, (g, w, h) => {
 });
 const eyeMat = new THREE.MeshPhysicalMaterial({ map: irisTex, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.2 });
 const pupilMat = new THREE.MeshStandardMaterial({ color: '#050403', roughness: 0.3 });
-const lidMat = new THREE.MeshStandardMaterial({ color: '#5d4a38', roughness: 0.9 });
+const lidMat = new THREE.MeshStandardMaterial({ color: '#8a7357', roughness: 0.95 });
+const slitMat = new THREE.MeshStandardMaterial({ color: '#1a120c', roughness: 0.6 });
+const slitGeo = new THREE.TorusGeometry(0.032, 0.004, 6, 24, 1.9); slitGeo.rotateZ(-Math.PI / 2 - 0.95);
 const eyeGeo = new THREE.SphereGeometry(0.05, 32, 20); eyeGeo.rotateY(-Math.PI / 2);
 const pupilGeo = new THREE.SphereGeometry(0.0505, 24, 16, Math.PI * 0.5 - 0.11, 0.22, Math.PI * 0.32, Math.PI * 0.36);
 const lidGeo = new THREE.SphereGeometry(0.054, 28, 12, 0, TAU, 0, Math.PI / 2);
-const eyes = [], lids = [], pupils = [];
+const eyes = [], lids = [], pupils = [], slits = [];
 for (let i = 0; i < 2; i++) {
   const s = i === 0 ? 1 : -1;
   const eg = new THREE.Group(); eg.position.copy(EYE[i]);
@@ -523,6 +525,7 @@ for (let i = 0; i < 2; i++) {
   const eye = new THREE.Mesh(eyeGeo, eyeMat); eg.add(eye);
   const pupil = new THREE.Mesh(pupilGeo, pupilMat); eg.add(pupil);
   const lid = new THREE.Mesh(lidGeo, lidMat); eg.add(lid);
+  const slit = new THREE.Mesh(slitGeo, slitMat); slit.position.z = 0.05; slit.visible = false; eg.add(slit); slits.push(slit);
   headG.add(eg); eyes.push(eg); lids.push(lid); pupils.push(pupil);
 }
 const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 12), new THREE.MeshStandardMaterial({ color: '#b97a72', roughness: 0.45 }));
@@ -938,6 +941,7 @@ function poseCat(t, time) {
   const closed = eyeMode === 'closed' || (eyeMode === 'open' && t > 0.3);
   const angry = eyeMode === 'angry';
   for (const l of lids) l.rotation.x = closed ? 1.5 : -0.45;
+  for (const sl of slits) sl.visible = closed;
   for (const p of pupils) p.scale.set(angry ? 2.6 : 1, 1, 1);
   earN.rotation.z = earF.rotation.z = angry ? 0.75 : 0;
   earN.rotation.x = angry ? -0.4 : 0; earF.rotation.x = angry ? 0.4 : 0;
