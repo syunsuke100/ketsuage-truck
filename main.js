@@ -14,6 +14,8 @@ const V3 = THREE.Vector3;
 const TEST = location.hash === '#test';
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const TAU = Math.PI * 2;
+const I18N = window.I18N || { t: k => k, num: (n, d) => Number(n).toFixed(d), onChange() {}, lang: 'ja' };
+const T = (k, ...a) => I18N.t(k, ...a);
 
 function hash3(x, y, z) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1440662683);
@@ -67,7 +69,8 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 } catch (e) {
-  loadingEl.innerHTML = 'この端末では3D表示を使えませんでした<small>WebGLが無効になっている可能性があります</small>';
+  loadingEl.textContent = T('loadingFail');
+  const sm = document.createElement('small'); sm.textContent = T('loadingFailSub'); loadingEl.appendChild(sm);
   throw e;
 }
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1040,28 +1043,21 @@ function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e
 const el = {};
 ['msg', 'fill', 'pct', 'angle', 'taps', 'time', 'hint', 'result', 'title', 'mute', 'startBtn', 'hornBtn', 'driveBtn', 'retryBtn', 'viewBtn', 'rTime', 'rTaps', 'rHead', 'rKick', 'rRank', 'rBest', 'pops', 'flash'].forEach(id => { el[id] = $(id); });
 const STAGES = [
-  { at: 0.00, msg: '猫のおしりをトントンしよう' },
-  { at: 0.08, msg: '…にゃ？', sfx: 'meow' },
-  { at: 0.20, msg: 'ケツが上がってきた' },
-  { at: 0.33, msg: 'エレベーターケツ、発動', sfx: 'meow' },
-  { at: 0.46, msg: '脚が伸びている…？' },
-  { at: 0.56, msg: '肉球がタイヤになった', sfx: 'pop' },
-  { at: 0.67, msg: 'プシュー（サスペンションの音）', sfx: 'hiss' },
-  { at: 0.78, msg: '背中が荷台になってきた' },
-  { at: 0.89, msg: 'ブラジルの風を感じる', sfx: 'meow2' },
-  { at: 0.96, msg: 'あと少し！叩け！' }
-];
-const SLAPS = ['ペチ', 'トン', 'ポン', 'ペチッ', 'トントン', 'パシ'];
-const HEAD_MSG = ['そこは頭', '顔はやめて', 'シャーッ！', 'おしりはそこじゃない'];
+  { at: 0.00 }, { at: 0.08, sfx: 'meow' }, { at: 0.20 }, { at: 0.33, sfx: 'meow' }, { at: 0.46 },
+  { at: 0.56, sfx: 'pop' }, { at: 0.67, sfx: 'hiss' }, { at: 0.78 }, { at: 0.89, sfx: 'meow2' }, { at: 0.96 }
+].map((st, i) => ({ ...st, key: 'stage' + i }));
+const pickOne = key => { const a = T(key); return a[Math.floor(Math.random() * a.length)]; };
 let state = 'title', level = 0, disp = 0, taps = 0, headTaps = 0, kicks = 0;
 let startTime = 0, endTime = 0, lastTap = -1e9, recent = [], maxStage = 0, droppingShown = false;
 let shake = 0, flash = 0, transStart = 0, swapped = false, truckEnter = 0, drive = null, truckX = 0;
 let ready = false, wantStart = false;
 
-function setMsg(text, kind) {
+let lastMsg = { key: 'stage0', kind: '' };
+function setMsg(key, kind, quiet) {
+  lastMsg = { key, kind: kind || '' };
   el.msg.className = ''; void el.msg.offsetWidth;
-  el.msg.className = 'go' + (kind ? ' ' + kind : '');
-  el.msg.textContent = text;
+  el.msg.className = (quiet ? '' : 'go') + (kind ? ' ' + kind : '');
+  el.msg.textContent = T(key);
 }
 function stageSfx(k) {
   if (k === 'meow') sfxMeow(1 + Math.random() * 0.15);
@@ -1083,7 +1079,7 @@ function hitButt(p, now) {
   if (recent.length >= 12) {
     recent = []; kicks++; level = Math.max(0, level - 0.07); shake = Math.max(shake, 0.08);
     eyeMode = 'angry'; eyeUntil = now + 900;
-    popup(p, '猫キック！', '#e0262b', 26); setMsg('連打しすぎ！蹴られた', 'bad');
+    popup(p, T('kickPop'), '#e0262b', 26); setMsg('kickMsg', 'bad');
     sfxHiss(0.35); buzz([30, 40, 30]);
     return;
   }
@@ -1091,20 +1087,20 @@ function hitButt(p, now) {
   level = Math.min(1, level + 0.022 * (1 - 0.35 * level));
   lastTap = now; droppingShown = false; bump = 1; tailKick = 1;
   if (eyeMode !== 'angry') { eyeMode = 'closed'; eyeUntil = now + 220; }
-  popup(p, SLAPS[Math.floor(Math.random() * SLAPS.length)], '#2b2418', rnd(19, 25));
+  popup(p, pickOne('slaps'), '#2b2418', rnd(19, 25));
   sfxSlap(); buzz(8);
   if (level >= 1) beginTransform(now);
 }
 function hitHead(p, now) {
   headTaps++; level = Math.max(0, level - 0.03);
   eyeMode = 'angry'; eyeUntil = now + 800;
-  const m = HEAD_MSG[Math.floor(Math.random() * HEAD_MSG.length)];
-  popup(p, m, '#e0262b', 19);
-  if (m === 'シャーッ！') sfxHiss(0.4); else sfxMeow(1.25);
+  const msgs = T('head'), idx = Math.floor(Math.random() * msgs.length);
+  popup(p, msgs[idx], '#e0262b', 19);
+  if (idx === 2) sfxHiss(0.4); else sfxMeow(1.25);
   buzz(20);
 }
 function honk(p) {
-  sfxHorn(0.7); buzz(30); popup(p, 'パァァン！', '#007a2f', 24);
+  sfxHorn(0.7); buzz(30); popup(p, T('honkPop'), '#007a2f', 24);
   truckEnter = performance.now();
   truck.head.emissiveIntensity = 4;
 }
@@ -1112,11 +1108,11 @@ function startDrive() {
   if (drive || state !== 'done') return;
   drive = performance.now();
   sfxHorn(0.45); setTimeout(sfxEngine, 150);
-  popup(new V3(1.2, 1.8, 0.7), 'ブォォォン', '#2b2418', 26);
+  popup(new V3(1.2, 1.8, 0.7), T('drivePop'), '#2b2418', 26);
 }
 function beginTransform(now) {
   state = 'transform'; transStart = now; endTime = now; swapped = false;
-  setMsg('変形！！！', 'big'); sfxRise();
+  setMsg('transform', 'big'); sfxRise();
 }
 function doSwap(now) {
   flash = 1; shake = 0.12;
@@ -1126,29 +1122,33 @@ function doSwap(now) {
   truckEnter = now;
   sfxBoom(); setTimeout(() => sfxHorn(1.2), 300);
   confetti();
-  setMsg('完成！ケツ上げトラック', 'big');
+  setMsg('done', 'big');
   buzz([60, 50, 120]);
 }
 function rankFor(secs) {
-  let r = secs < 10 ? 'サンパウロ最速の猫叩き' : secs < 16 ? '熟練アルケアード職人' : secs < 28 ? '見習い整備士' : 'のんびり猫係';
-  if (headTaps >= 5) r += '（頭を叩きすぎ）'; else if (kicks >= 3) r += '（よく蹴られる）';
+  let r = T(secs < 10 ? 'rank1' : secs < 16 ? 'rank2' : secs < 28 ? 'rank3' : 'rank4');
+  if (headTaps >= 5) r += T('rankHead'); else if (kicks >= 3) r += T('rankKick');
   return r;
+}
+let resultData = null;
+function renderResult() {
+  if (!resultData) return;
+  const d = resultData;
+  el.rTime.textContent = T('secs', I18N.num(d.secs, 2));
+  el.rTaps.textContent = T('count', taps); el.rHead.textContent = T('count', headTaps); el.rKick.textContent = T('count', kicks);
+  el.rRank.textContent = rankFor(d.secs);
+  el.rBest.textContent = d.newBest ? (d.prev > 0 ? T('newBest', I18N.num(d.prev, 2)) : T('firstClear')) : T('bestIs', I18N.num(d.prev, 2));
 }
 function showResult() {
   const secs = (endTime - startTime) / 1000;
-  el.rTime.textContent = secs.toFixed(2) + '秒';
-  el.rTaps.textContent = taps + '回'; el.rHead.textContent = headTaps + '回'; el.rKick.textContent = kicks + '回';
-  el.rRank.textContent = rankFor(secs);
   let best = NaN;
   try { best = parseFloat(localStorage.getItem('ketsuage-best')); } catch (e) {}
-  let txt;
-  if (!(best > 0) || secs < best) {
-    try { localStorage.setItem('ketsuage-best', String(secs)); } catch (e) {}
-    txt = best > 0 ? `自己ベスト更新！（前回 ${best.toFixed(2)}秒）` : 'はじめての完成';
-  } else txt = `自己ベスト ${best.toFixed(2)}秒`;
-  el.rBest.textContent = txt;
+  const newBest = !(best > 0) || secs < best;
+  if (newBest) { try { localStorage.setItem('ketsuage-best', String(secs)); } catch (e) {} }
+  resultData = { secs, newBest, prev: best };
+  renderResult();
   el.result.classList.remove('hidden'); el.hint.classList.add('hidden');
-  setMsg('トラックを叩くとパァン！');
+  setMsg('tapTruck');
   setTimeout(() => el.result.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' }), 60);
 }
 function reset() {
@@ -1157,7 +1157,7 @@ function reset() {
   truck.root.position.x = -0.1; confMesh.visible = false;
   useScene('room'); setView('room', false);
   el.result.classList.add('hidden'); el.hint.classList.remove('hidden');
-  setMsg(STAGES[0].msg);
+  setMsg('stage0'); resultData = null;
   state = 'ready';
 }
 
@@ -1190,9 +1190,9 @@ function handleTap(cx, cy) {
   const hs = tryHit(geo.body[0], 0.48) || tryHit(geo.body[1], 0.45);
   if (hh && (!hb || hh.d < hb.d)) { hitHead(hh.p, now); return; }
   if (hb) { hitButt(hb.p, now); return; }
-  if (hs) { popup(hs.p, 'そこは背中', '#2b2418', 16); return; }
+  if (hs) { popup(hs.p, T('back'), '#2b2418', 16); return; }
   const fp = ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), new V3()) || geo.body[0].clone();
-  popup(fp, 'スカッ', '#7a6f5e', 17);
+  popup(fp, T('miss'), '#7a6f5e', 17);
 }
 canvas.addEventListener('pointerdown', e => { downs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), multi: downs.size > 0 }); if (downs.size > 1) for (const d of downs.values()) d.multi = true; });
 canvas.addEventListener('pointerup', e => {
@@ -1221,14 +1221,14 @@ function frame(now) {
   const time = now / 1000;
   if (state === 'playing' && now - lastTap > 700) {
     level = Math.max(0, level - 0.10 * dt);
-    if (!droppingShown && level > 0.05 && now - lastTap > 1200) { droppingShown = true; setMsg('ケツが下がっていく…', 'bad'); }
+    if (!droppingShown && level > 0.05 && now - lastTap > 1200) { droppingShown = true; setMsg('dropping', 'bad'); }
   }
   if (state === 'transform' || state === 'done') disp = 1; else disp += (level - disp) * Math.min(1, dt * 10);
   bump = Math.max(0, bump - dt * 6); tailKick = Math.max(0, tailKick - dt * 2.5);
   if (eyeMode !== 'open' && now > eyeUntil) eyeMode = 'open';
   if (state === 'playing') {
     for (let i = STAGES.length - 1; i > maxStage; i--) {
-      if (disp >= STAGES[i].at) { maxStage = i; setMsg(STAGES[i].msg); stageSfx(STAGES[i].sfx); break; }
+      if (disp >= STAGES[i].at) { maxStage = i; setMsg(STAGES[i].key); stageSfx(STAGES[i].sfx); break; }
     }
   }
   if (state === 'transform') {
@@ -1298,7 +1298,7 @@ function updateHud(now) {
   el.angle.textContent = Math.round(geo.angle) + '°';
   el.taps.textContent = taps;
   const ms = state === 'playing' ? now - startTime : (state === 'transform' || state === 'done') ? endTime - startTime : 0;
-  el.time.textContent = (ms / 1000).toFixed(1);
+  el.time.textContent = I18N.num(ms / 1000, 1);
 }
 function mixHex(a, b, t) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), clamp(t)).getHexString(); }
 function updatePops(now) {
@@ -1315,7 +1315,8 @@ function updatePops(now) {
 }
 
 /* ================= ボタン ================= */
-function setMuted(m) { muted = m; el.mute.textContent = muted ? '音 OFF' : '音 ON'; el.mute.setAttribute('aria-pressed', String(muted)); }
+function setMuted(m) { muted = m; el.mute.textContent = T(muted ? 'soundOff' : 'soundOn'); el.mute.setAttribute('aria-pressed', String(muted)); }
+I18N.onChange(() => { setMuted(muted); setMsg(lastMsg.key, lastMsg.kind, true); renderResult(); });
 el.mute.addEventListener('click', () => { audioUnlock(); setMuted(!muted); });
 el.startBtn.addEventListener('click', () => { audioUnlock(); el.title.classList.add('hidden'); if (ready) { reset(); sfxMeow(); } else wantStart = true; });
 el.hornBtn.addEventListener('click', () => { audioUnlock(); honk(new V3(1.6, 1.6, 0.7)); });
@@ -1332,6 +1333,7 @@ function boot(d) {
   d = d || {};
   ready = true;
   loadingEl.remove();
+  setMuted(muted);
   if (d.muted) setMuted(true);
   if (d.s === 'play') {
     el.title.classList.add('hidden'); reset();

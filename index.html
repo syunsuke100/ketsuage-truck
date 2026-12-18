@@ -19,6 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="茶トラ白の3D猫がおしりを上げている画面と、荷台の後ろを高く上げた赤いトラックの画面">
 <meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ケツ上げトラック製造機">
 <meta name="twitter:description" content="猫のおしりを叩くとケツが上がり、最後にブラジルのケツ上げトラックに変形する3Dの連打ゲーム。指で回して好きな角度から見られます。">
@@ -40,21 +41,25 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .hidden{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="./i18n.js" defer></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
 
 <style>
 .top{background:var(--blue);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
-.top div{max-width:620px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top>div{max-width:620px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tbtns{display:flex;gap:8px;flex:none}
+.langBtn{min-height:44px;font-size:14px;padding:6px 10px}
 .top h1{font:400 clamp(21px,5.6vw,28px)/1.05 var(--disp);color:var(--yellow);margin:0}
-.top h1 span{display:block;font:700 13px/1.3 var(--body);color:#d4e2ff;margin-top:5px}
+html[lang="pt-BR"] .top h1{font-size:clamp(18px,4.8vw,26px)}
+.top h1 small{display:block;font:700 13px/1.3 var(--body);color:#d4e2ff;margin-top:5px}
 #mute{min-width:72px;font-size:14px;min-height:44px;padding:6px 10px}
 </style>
 <header class="top">
   <div>
-    <h1>ケツ上げトラック製造機<span>猫のおしり → Caminhão Arqueado（3D）</span></h1>
-    <button id="mute" type="button" aria-pressed="false">音 ON</button>
+    <h1><span data-i18n="title">ケツ上げトラック製造機</span><small data-i18n="subtitle">猫のおしり → Caminhão Arqueado（3D）</small></h1>
+    <div class="tbtns"><button class="langBtn" type="button" data-i18n="langBtn" data-i18n-aria="langBtnAria" aria-label="ポルトガル語に切り替える">Português</button><button id="mute" type="button" aria-pressed="false" data-i18n="soundOn">音 ON</button></div>
   </div>
 </header>
 
@@ -67,6 +72,7 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 #pct{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
 .stats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:8px;font-size:13px;font-weight:700}
 .stats b{font:400 18px/1 var(--disp);font-variant-numeric:tabular-nums;margin-left:4px}
+.stats b+span{margin-left:2px}
 .stage{position:relative;margin-top:12px;border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 6px 0 var(--ink);background:#2b2219;aspect-ratio:10/9}
 #gl{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 #loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f6efe0;font:400 18px/1.3 var(--disp);text-align:center;padding:20px;background:#2b2219}
@@ -84,24 +90,24 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 </style>
 <main class="game">
   <section class="hud" aria-label="ステータス">
-    <div class="meter"><span>ブラジル度</span><div class="bar"><div id="fill"></div></div><span id="pct">0%</span></div>
+    <div class="meter"><span data-i18n="brasilidade">ブラジル度</span><div class="bar"><div id="fill"></div></div><span id="pct">0%</span></div>
     <div class="stats">
-      <span>ケツ角度<b id="angle">0°</b></span>
-      <span>トントン<b id="taps">0</b></span>
-      <span>タイム<b id="time">0.0</b>秒</span>
+      <span><span data-i18n="angle">ケツ角度</span><b id="angle">0°</b></span>
+      <span><span data-i18n="taps">トントン</span><b id="taps">0</b></span>
+      <span><span data-i18n="time">タイム</span><b id="time">0.0</b><span data-i18n="sec">秒</span></span>
     </div>
   </section>
 
   <div class="stage" id="stage">
-    <canvas id="gl" aria-label="3Dの猫。おしりを叩くとケツが上がり、最後にトラックになる。ドラッグで回転できる"></canvas>
+    <canvas id="gl" data-i18n-aria="canvasAria" aria-label="3Dの猫。おしりを叩くとケツが上がり、最後にトラックになる。ドラッグで回転できる"></canvas>
     <div id="pops"></div>
     <div id="flash"></div>
-    <button id="viewBtn" type="button">視点リセット</button>
-    <div id="loading">3Dの猫を準備中…<small>毛並みとトラックを組み立てています</small></div>
+    <button id="viewBtn" type="button" data-i18n="viewReset">視点リセット</button>
+    <div id="loading"><span data-i18n="loading">3Dの猫を準備中…</span><small data-i18n="loadingSub">毛並みとトラックを組み立てています</small></div>
   </div>
 
-  <p id="msg">猫のおしりをトントンしよう</p>
-  <p id="hint">おしり（左側）を叩く。手を止めると下がる。ドラッグで回転、2本指でズーム。</p>
+  <p id="msg" data-i18n="stage0">猫のおしりをトントンしよう</p>
+  <p id="hint" data-i18n="hint">おしり（左側）を叩く。手を止めると下がる。ドラッグで回転、2本指でズーム。</p>
 
   <style>
   .result{margin-top:14px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:18px;padding:16px;box-shadow:0 5px 0 var(--ink)}
@@ -118,45 +124,49 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
   .btns .primary{grid-column:1/-1;font-size:18px}
   </style>
   <section id="result" class="result hidden" aria-live="polite">
-    <h2>完成！ケツ上げトラック</h2>
-    <p class="sub">Caminhão Arqueado：ブラジルで人気の、荷台の後ろを高く上げた改造トラック</p>
+    <h2 data-i18n="resTitle">完成！ケツ上げトラック</h2>
+    <p class="sub" data-i18n="resSub">Caminhão Arqueado：ブラジルで人気の、荷台の後ろを高く上げた改造トラック</p>
     <dl>
-      <div><dt>タイム</dt><dd id="rTime">0秒</dd></div>
-      <div><dt>トントン</dt><dd id="rTaps">0回</dd></div>
-      <div><dt>頭を叩いた</dt><dd id="rHead">0回</dd></div>
-      <div><dt>猫キック</dt><dd id="rKick">0回</dd></div>
+      <div><dt data-i18n="dtTime">タイム</dt><dd id="rTime">0秒</dd></div>
+      <div><dt data-i18n="dtTaps">トントン</dt><dd id="rTaps">0回</dd></div>
+      <div><dt data-i18n="dtHead">頭を叩いた</dt><dd id="rHead">0回</dd></div>
+      <div><dt data-i18n="dtKick">猫キック</dt><dd id="rKick">0回</dd></div>
     </dl>
-    <p class="rank">称号<b id="rRank">—</b></p>
+    <p class="rank"><span data-i18n="rankLabel">称号</span><b id="rRank">—</b></p>
     <p id="rBest"></p>
     <div class="btns">
-      <button id="hornBtn" type="button">クラクション</button>
-      <button id="driveBtn" type="button">走らせる</button>
-      <button id="retryBtn" type="button" class="primary">もう一回</button>
+      <button id="hornBtn" type="button" data-i18n="horn">クラクション</button>
+      <button id="driveBtn" type="button" data-i18n="drive">走らせる</button>
+      <button id="retryBtn" type="button" class="primary" data-i18n="retry">もう一回</button>
     </div>
   </section>
 </main>
 
 <style>
 .overlay{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,39,118,.6);overflow:auto}
-.card{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:22px 20px 20px;width:100%;max-width:400px;text-align:center;margin:auto}
+.card{position:relative;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:22px 20px 20px;width:100%;max-width:400px;text-align:center;margin:auto}
 .card .kick{display:inline-block;background:#009c3b;color:#fff;font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px;margin:0}
 .card h2{font:400 clamp(32px,9vw,42px)/1.08 var(--disp);margin:14px 0 14px}
 .card ul{text-align:left;margin:0 0 18px;padding-left:1.3em;font-size:15px;line-height:1.6}
 .card #startBtn{width:100%;font:400 22px/1 var(--disp);min-height:60px}
 .card small{display:block;margin-top:12px;font-size:13px;opacity:.8}
+.card .langBtn{position:absolute;top:12px;right:12px;box-shadow:0 3px 0 var(--ink)}
+html[lang="pt-BR"] .card h2{font-size:clamp(26px,7.4vw,34px)}
+.card{padding-top:66px}
 </style>
 <div id="title" class="overlay">
   <div class="card">
-    <p class="kick">猫のおしり → ブラジル</p>
-    <h2>ケツ上げ<br>トラック製造機</h2>
+    <button class="langBtn" type="button" data-i18n="langBtn" data-i18n-aria="langBtnAria" aria-label="ポルトガル語に切り替える">Português</button>
+    <p class="kick" data-i18n="cardKick">猫のおしり → ブラジル</p>
+    <h2><span data-i18n="cardTitle1">ケツ上げ</span><br><span data-i18n="cardTitle2">トラック製造機</span></h2>
     <ul>
-      <li>猫のおしりをトントンすると、ケツが上がる</li>
-      <li>手を止めると、だんだん下がる</li>
-      <li>頭を叩くと怒る。連打しすぎると蹴られる</li>
-      <li>ドラッグで回して、好きな角度から見られる</li>
+      <li data-i18n="rule1">猫のおしりをトントンすると、ケツが上がる</li>
+      <li data-i18n="rule2">手を止めると、だんだん下がる</li>
+      <li data-i18n="rule3">頭を叩くと怒る。連打しすぎると蹴られる</li>
+      <li data-i18n="rule4">ドラッグで回して、好きな角度から見られる</li>
     </ul>
-    <button id="startBtn" type="button" class="primary">トントン開始</button>
-    <small>音が出ます（マナーモード中は鳴りません）</small>
+    <button id="startBtn" type="button" class="primary" data-i18n="start">トントン開始</button>
+    <small data-i18n="soundNote">音が出ます（マナーモード中は鳴りません）</small>
   </div>
 </div>
 

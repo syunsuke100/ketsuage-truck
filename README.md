@@ -4,6 +4,10 @@
 
 **遊ぶ:** https://syunsuke100.github.io/ketsuage-truck/
 
+日本語とポルトガル語（ブラジル）に対応しています。画面右上のボタンで切り替えられ、端末の言語がポルトガル語なら最初からポルトガル語で表示されます。ポルトガル語で開くリンクは https://syunsuke100.github.io/ketsuage-truck/?lang=pt です。
+
+> **Em português:** dê tapinhas no bumbum do gato até ele virar um caminhão arqueado. Jogue em https://syunsuke100.github.io/ketsuage-truck/?lang=pt
+
 ## 遊び方
 
 - 猫のおしり（左側）を叩くと、ケツが上がっていきます
@@ -18,6 +22,7 @@
 - 猫の毛は、薄い層を重ねて描く「シェル法」で表現しています
 - 猫・部屋・トラック・国道はすべてコードで作っています（画像やモデルのファイルは使っていません）
 - 効果音は Web Audio API でその場で合成しています
+- 文言は `i18n.js` にまとめています（日本語 / ポルトガル語）
 
 ## プライバシーとセキュリティ
 
